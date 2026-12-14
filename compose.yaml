@@ -1,0 +1,22 @@
+services:
+  gateway:
+    build: .
+    restart: unless-stopped
+    environment:
+      BASE_DOMAIN_REGEX: ${BASE_DOMAIN_REGEX:?Set BASE_DOMAIN_REGEX}
+    expose:
+      - "8080"
+    labels:
+      - traefik.enable=true
+      - 'traefik.http.routers.e2b-preview.rule=HostRegexp(`^preview-[1-9][0-9]{0,4}-[a-z0-9]{1,40}[.]${BASE_DOMAIN_REGEX}$$`)'
+      - traefik.http.routers.e2b-preview.entrypoints=https
+      - traefik.http.routers.e2b-preview.tls=true
+      - traefik.http.routers.e2b-preview.priority=1
+      - traefik.http.routers.e2b-preview.service=e2b-preview
+      - traefik.http.services.e2b-preview.loadbalancer.server.port=8080
+      - traefik.docker.network=coolify
+    networks:
+      - coolify
+networks:
+  coolify:
+    external: true

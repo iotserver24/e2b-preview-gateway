@@ -1,0 +1,31 @@
+{
+ auto_https off
+ admin off
+}
+:8080 {
+ @health {
+  host 127.0.0.1
+  path /healthz
+ }
+ handle @health {
+  respond "ok" 200
+ }
+ @preview header_regexp preview Host ^preview-([1-9][0-9]{0,4})-([a-z0-9]{1,40})\.{$BASE_DOMAIN_REGEX}$
+ handle @preview {
+  vars upstream {re.preview.1}-{re.preview.2}.e2b.app
+  reverse_proxy {vars.upstream}:443 {
+   header_up Host {vars.upstream}
+   header_up X-Forwarded-Proto https
+   header_up -X-Real-IP
+   transport http {
+    tls
+    tls_server_name {vars.upstream}
+    dial_timeout 10s
+    response_header_timeout 60s
+   }
+  }
+ }
+ handle {
+  respond "Unknown preview hostname" 404
+ }
+}

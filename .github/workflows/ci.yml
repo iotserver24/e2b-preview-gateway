@@ -1,0 +1,14 @@
+name: Validate gateway
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests
+      - run: docker compose -f compose.local.yaml build
+      - run: docker compose -f compose.local.yaml run --rm --no-deps gateway caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - run: docker compose -f compose.local.yaml up -d --wait
+      - run: tests/smoke.sh
+      - if: always()
+        run: docker compose -f compose.local.yaml down
